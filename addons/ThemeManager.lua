@@ -59,6 +59,14 @@ local ThemeManager = {
     BuiltInThemes = {
         ["Default"] = {
             1,
+            { FontColor = "4a3142", MainColor = "fde8ec", AccentColor = "e2547c", BackgroundColor = "fff6f3", OutlineColor = "f0cbd4", BackgroundImage = "" },
+        },
+        ["Cinq Night"] = {
+            1.1,
+            { FontColor = "fbeff4", MainColor = "2e2438", AccentColor = "ff86a8", BackgroundColor = "1f1826", OutlineColor = "493a55", BackgroundImage = "" },
+        },
+        ["Obsidian"] = {
+            1.2,
             { FontColor = "ffffff", MainColor = "191919", AccentColor = "7d55ff", BackgroundColor = "0f0f0f", OutlineColor = "282828", BackgroundImage = "" },
         },
         ["BBot"] = {
@@ -463,8 +471,8 @@ function ThemeManager:SetDefaultTheme(Theme: any)
         FinalTheme.FontFace = FontFace
     
     else
-        LibraryScheme.Font = Font.fromEnum(Enum.Font.Code)
-        FinalTheme.FontFace = "Code"
+        LibraryScheme.Font = Font.fromEnum(Enum.Font.Nunito)
+        FinalTheme.FontFace = "Nunito"
     end
 
     --// Default Scheme Colors
@@ -818,9 +826,9 @@ function ThemeManager:CreateThemeManager(Themesbox: any)
 
     Themesbox:AddDropdown("FontFace", {
         Text = "Font Face",
-        Default = "Code",
+        Default = "Nunito",
         
-        Values = { "BuilderSans", "Code", "Fantasy", "Gotham", "Jura", "Roboto", "RobotoMono", "SourceSans" },
+        Values = { "BuilderSans", "Code", "Fantasy", "Gotham", "Jura", "Nunito", "Roboto", "RobotoMono", "SourceSans" },
         AllowNull = false,
         Multi = false
     })

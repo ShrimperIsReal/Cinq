@@ -30,6 +30,7 @@ local Options = {}
 local Tooltips = {}
 
 local BaseURL = "https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/"
+local CinqURL = "https://raw.githubusercontent.com/ShrimperIsReal/Cinq/main/"
 local CustomImageManager = {}
 local CustomImageManagerAssets = {
     TransparencyTexture = {
@@ -60,6 +61,30 @@ local CustomImageManagerAssets = {
         RobloxId = 97682394690683,
         Path = "Obsidian/assets/CheckIcon.png",
         URL = BaseURL .. "assets/CheckIcon.png",
+
+        Id = nil,
+    },
+
+    CinqClover = {
+        RobloxId = 72486519684320, --// Used when getcustomasset is missing
+        Path = "Cinq/assets/CinqClover.png",
+        URL = CinqURL .. "assets/CinqClover.png",
+
+        Id = nil,
+    },
+
+    CinqBow = {
+        RobloxId = 17659768221, --// Used when getcustomasset is missing
+        Path = "Cinq/assets/CinqBow.png",
+        URL = CinqURL .. "assets/CinqBow.png",
+
+        Id = nil,
+    },
+
+    CinqBlossom = {
+        RobloxId = 6560689464, --// Used when getcustomasset is missing
+        Path = "Cinq/assets/CinqBlossom.png",
+        URL = CinqURL .. "assets/CinqBlossom.png",
 
         Id = nil,
     },
@@ -273,17 +298,34 @@ local Library = {
     OriginalMinSize = Vector2.new(480, 360),
     MinSize = Vector2.new(480, 360),
     DPIScale = 1,
-    CornerRadius = 4,
+    CornerRadius = 12,
+
+    --// Cinq: five petals, one bouquet \\--
+    Petals = {
+        { Name = "Rose", Color = Color3.fromRGB(226, 84, 124) },
+        { Name = "Apricot", Color = Color3.fromRGB(236, 138, 44) },
+        { Name = "Matcha", Color = Color3.fromRGB(78, 165, 108) },
+        { Name = "Sky", Color = Color3.fromRGB(62, 149, 216) },
+        { Name = "Wisteria", Color = Color3.fromRGB(143, 109, 217) },
+    },
+    PetalCounters = {},
+    --// Loaded with getcustomasset, Creator Store images are the fallback \\--
+    Motifs = {
+        Clover = CustomImageManager.GetAsset("CinqClover"),
+        Bow = CustomImageManager.GetAsset("CinqBow"),
+        Blossom = CustomImageManager.GetAsset("CinqBlossom"),
+    },
 
     --// Scheme \\--
-    IsLightTheme = false,
+    AutoLightTheme = true, --// Derive IsLightTheme from the background color
+    IsLightTheme = true,
     Scheme = {
-        BackgroundColor = Color3.fromRGB(15, 15, 15),
-        MainColor = Color3.fromRGB(25, 25, 25),
-        AccentColor = Color3.fromRGB(125, 85, 255),
-        OutlineColor = Color3.fromRGB(40, 40, 40),
-        FontColor = Color3.new(1, 1, 1),
-        Font = Font.fromEnum(Enum.Font.Code),
+        BackgroundColor = Color3.fromRGB(255, 246, 243),
+        MainColor = Color3.fromRGB(253, 232, 236),
+        AccentColor = Color3.fromRGB(226, 84, 124),
+        OutlineColor = Color3.fromRGB(240, 203, 212),
+        FontColor = Color3.fromRGB(74, 49, 66),
+        Font = Font.fromEnum(Enum.Font.Nunito),
 
         RedColor = Color3.fromRGB(255, 50, 50),
         DestructiveColor = Color3.fromRGB(220, 38, 38),
@@ -395,11 +437,11 @@ local Templates = {
         SearchbarSize = UDim2.fromScale(1, 1),
         GlobalSearch = false,
 
-        CornerRadius = 4,
+        CornerRadius = 12,
         NotifySide = "Right",
         ShowCustomCursor = true,
 
-        Font = Enum.Font.Code,
+        Font = Enum.Font.Nunito,
         ToggleKeybind = Enum.KeyCode.RightControl,
 
         ShowMobileButtons = true,
@@ -424,25 +466,30 @@ local Templates = {
         --// Background \\--
         BackgroundImage = "",
 
+        --// Cinq Decorations \\--
+        ShowBow = true,
+        ShowBlossoms = true,
+        ShowClovers = true,
+
         --// Animations \\--
         Animations = {
             ToggleWindow = false,
-            TabSwitch = false,
-            Groupbox = false,
-            Dropdown = false,
-            KeyPicker = false,
-            ColorPicker = false,
+            TabSwitch = true,
+            Groupbox = true,
+            Dropdown = true,
+            KeyPicker = true,
+            ColorPicker = true,
         },
 
         TabTransitionTime = 0.22,
         TabSwipeOffset = 26,
         TabSwipeFrom = "bottom",
         TabButtonsStyle = {
-            Gap = 0,
-            Padding = 0,
-            CornerRadius = 0,
-            Indicator = false,
-            IndicatorWidth = 2,
+            Gap = 4,
+            Padding = 8,
+            CornerRadius = 10,
+            Indicator = true,
+            IndicatorWidth = 4,
             IndicatorHeight = 20,
         },
     },
@@ -1596,7 +1643,39 @@ function Library:RemoveFromRegistry(Instance)
     Library.Registry[Instance] = nil
 end
 
+--// Each kind of element walks through the five petals in order
+function Library:NextPetal(Kind: string): Color3
+    local Count = (Library.PetalCounters[Kind] or 0) + 1
+    Library.PetalCounters[Kind] = Count
+
+    return Library.Petals[(Count - 1) % #Library.Petals + 1].Color
+end
+
+--// Accepts a petal name ("Sky") or its index (1 - 5)
+function Library:SetPetalAccent(Petal: string | number): boolean
+    for Index, Info in Library.Petals do
+        if Index == Petal or Info.Name == Petal then
+            Library.Scheme.AccentColor = Info.Color
+
+            local Option = Library.Options.AccentColor
+            if Option and Option.SetValueRGB then
+                Option:SetValueRGB(Info.Color)
+            end
+
+            Library:UpdateColorsUsingRegistry()
+            return true
+        end
+    end
+
+    return false
+end
+
 function Library:UpdateColorsUsingRegistry()
+    if Library.AutoLightTheme then
+        local Background = Library.Scheme.BackgroundColor
+        Library.IsLightTheme = (Background.R * 0.299 + Background.G * 0.587 + Background.B * 0.114) > 0.5
+    end
+
     for Instance, Properties in Library.Registry do
         for Property, Index in Properties do
             local SchemeValue = GetSchemeValue(Index)
@@ -2724,7 +2803,8 @@ function Library:AddOutline(Frame: GuiObject)
     })
     local ShadowStroke = New("UIStroke", {
         Color = "DarkColor",
-        Thickness = 1.5,
+        Thickness = 2,
+        Transparency = 0.88,
         ZIndex = 1,
         Parent = Frame,
     })
@@ -7377,7 +7457,7 @@ do
                 Size = UDim2.fromOffset(0, 16),
                 Text = Button.Text,
                 TextSize = 14,
-                TextTransparency = Button.Disabled and 0.8 or 0.4,
+                TextTransparency = Button.Disabled and 0.8 or 0.15,
                 Visible = Button.Text ~= "",
                 Parent = Content,
             })
@@ -7413,7 +7493,7 @@ do
                 end
 
                 Button.Tween = TweenService:Create(Button.Label, Library.TweenInfo, {
-                    TextTransparency = 0.4,
+                    TextTransparency = 0.15,
                 })
                 Button.Tween:Play()
 
@@ -8087,6 +8167,15 @@ do
             CornerRadius = UDim.new(1, 0),
             Parent = Ball,
         })
+        local BallClover = New("ImageLabel", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Image = Library.Motifs.Clover,
+            ImageColor3 = "AccentColor",
+            ImageTransparency = 1,
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.new(1, -4, 1, -4),
+            Parent = Ball,
+        })
 
         function Toggle:UpdateColors()
             Toggle:Display()
@@ -8107,6 +8196,11 @@ do
 
             Library.Registry[Switch].BackgroundColor3 = Toggle.Value and "AccentColor" or "MainColor"
             Library.Registry[SwitchStroke].Color = Toggle.Value and "AccentColor" or "OutlineColor"
+
+            BallClover.Rotation = Toggle.Value and 0 or -90
+            TweenService:Create(BallClover, Library.TweenInfo, {
+                ImageTransparency = (Toggle.Value and not Toggle.Disabled) and 0 or 1,
+            }):Play()
 
             if Toggle.Disabled then
                 Label.TextTransparency = 0.8
@@ -8129,8 +8223,14 @@ do
                 Position = UDim2.fromScale(Offset, 0),
             }):Play()
 
-            Ball.BackgroundColor3 = Library.Scheme.FontColor
-            Library.Registry[Ball].BackgroundColor3 = "FontColor"
+            local function GetBallColor()
+                return if Toggle.Value
+                    then Library.Scheme.WhiteColor
+                    else Library.Scheme.FontColor:Lerp(Library.Scheme.MainColor, 0.45)
+            end
+
+            Ball.BackgroundColor3 = GetBallColor()
+            Library.Registry[Ball].BackgroundColor3 = GetBallColor
         end
 
         function Toggle:OnChanged(Func)
@@ -8668,6 +8768,10 @@ do
                 Parent = Bar,
             })
         )
+        New("UIGradient", {
+            Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 214, 224)),
+            Parent = Fill,
+        })
 
         table.insert(
             Library.Corners,
@@ -11729,11 +11833,11 @@ function Library:Notify(...)
         BorderColor3 = "OutlineColor",
         BorderSizePixel = 1,
         Position = UDim2.fromOffset(0, 3),
-        Size = UDim2.new(1, 0, 0, 2),
+        Size = UDim2.new(1, 0, 0, 3),
         Parent = TimerHolder,
     })
     TimerFill = New("Frame", {
-        BackgroundColor3 = "AccentColor",
+        BackgroundColor3 = Library:NextPetal("Notification"),
         Size = UDim2.fromScale(1, 1),
         Parent = TimerBar,
     })
@@ -12147,6 +12251,38 @@ function Library:CreateWindow(WindowInfo)
             Size = UDim2.new(1, 0, 0, 1),
         })
 
+        --// Petal Ribbon \\--
+        local Ribbon = New("Frame", {
+            BackgroundTransparency = 1,
+            Name = "PetalRibbon",
+            Position = UDim2.fromOffset(0, 45),
+            Size = UDim2.new(1, 0, 0, 4),
+            ZIndex = 3,
+            Parent = MainFrame,
+        })
+        for Index, Petal in Library.Petals do
+            New("Frame", {
+                BackgroundColor3 = Petal.Color,
+                Position = UDim2.fromScale((Index - 1) / #Library.Petals, 0),
+                Size = UDim2.fromScale(1 / #Library.Petals, 1),
+                Parent = Ribbon,
+            })
+        end
+
+        if WindowInfo.ShowBow and Library.Motifs.Bow ~= "" then
+            New("ImageLabel", {
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Image = Library.Motifs.Bow,
+                Name = "Bow",
+                Position = UDim2.fromOffset(8, 8),
+                Rotation = -22,
+                ScaleType = Enum.ScaleType.Fit,
+                Size = UDim2.fromOffset(64, 64),
+                ZIndex = 5,
+                Parent = MainFrame,
+            })
+        end
+
         DividerLine = New("Frame", {
             BackgroundColor3 = "OutlineColor",
             Position = UDim2.fromOffset(InitialLeftWidth, 0),
@@ -12228,6 +12364,7 @@ function Library:CreateWindow(WindowInfo)
 
         if WindowInfo.Icon then
             WindowIcon = Library:CreateIcon(Library:GetCustomIcon(WindowInfo.Icon), {
+                ImageColor3 = WindowInfo.Icon == Library.Motifs.Clover and "AccentColor" or "WhiteColor",
                 Size = WindowInfo.IconSize,
                 Parent = TitleHolder,
             })
@@ -12479,10 +12616,28 @@ function Library:CreateWindow(WindowInfo)
             Parent = ResizeButton,
         })
 
+        --// Sidebar Backdrop \\--
+        local SidebarBackdrop = New("Frame", {
+            BackgroundColor3 = "BackgroundColor",
+            Name = "SidebarBackdrop",
+            Position = UDim2.fromOffset(0, 49),
+            Size = UDim2.new(0, InitialLeftWidth, 1, -70),
+            Parent = MainFrame,
+        })
+        if WindowInfo.ShowBlossoms and Library.Motifs.Blossom ~= "" then
+            New("ImageLabel", {
+                Image = Library.Motifs.Blossom,
+                ImageTransparency = 0.82,
+                ScaleType = Enum.ScaleType.Crop,
+                Size = UDim2.fromScale(1, 1),
+                Parent = SidebarBackdrop,
+            })
+        end
+
         --// Tabs \\--
         Tabs = New("ScrollingFrame", {
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
-            BackgroundColor3 = "BackgroundColor",
+            BackgroundTransparency = 1,
             CanvasSize = UDim2.fromScale(0, 0),
             Position = UDim2.fromOffset(0, 49),
             ScrollBarImageTransparency = 1,
@@ -12501,6 +12656,10 @@ function Library:CreateWindow(WindowInfo)
             PaddingTop = UDim.new(0, TabButtonsStyle.Padding),
             Parent = Tabs,
         })
+
+        Tabs:GetPropertyChangedSignal("Size"):Connect(function()
+            SidebarBackdrop.Size = Tabs.Size
+        end)
 
         --// Container \\--
         Container = New("Frame", {
@@ -12521,6 +12680,33 @@ function Library:CreateWindow(WindowInfo)
             PaddingTop = UDim.new(0, 0),
             Parent = Container,
         })
+
+        if WindowInfo.ShowClovers and Library.Motifs.Clover ~= "" then
+            --// Large watermark behind the groupboxes
+            New("ImageLabel", {
+                AnchorPoint = Vector2.new(1, 1),
+                Image = Library.Motifs.Clover,
+                ImageColor3 = "AccentColor",
+                ImageTransparency = 0.88,
+                Name = "CloverWatermark",
+                Position = UDim2.new(1, 40, 1, 40),
+                Rotation = 14,
+                Size = UDim2.fromOffset(230, 230),
+                Parent = Container,
+            })
+
+            --// One small clover per petal in the footer
+            for Index, Petal in Library.Petals do
+                New("ImageLabel", {
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Image = Library.Motifs.Clover,
+                    ImageColor3 = Petal.Color,
+                    Position = UDim2.new(0, 12 + (Index - 1) * 14, 0.5, 0),
+                    Size = UDim2.fromOffset(10, 10),
+                    Parent = BottomBar,
+                })
+            end
+        end
 
         Library.WindowContainer = Container
     end
@@ -12931,6 +13117,8 @@ function Library:CreateWindow(WindowInfo)
                 Parent = TabButton,
             })
         else
+            local Petal = Library:NextPetal("Tab")
+
             TabButton = New("TextButton", {
                 BackgroundColor3 = "MainColor",
                 BackgroundTransparency = 1,
@@ -12947,7 +13135,7 @@ function Library:CreateWindow(WindowInfo)
             if TabButtonsStyle.Indicator then
                 TabIndicator = New("Frame", {
                     AnchorPoint = Vector2.new(1, 0.5),
-                    BackgroundColor3 = "AccentColor",
+                    BackgroundColor3 = Petal,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, -2, 0.5, 0),
                     Size = UDim2.fromOffset(TabButtonsStyle.IndicatorWidth, TabButtonsStyle.IndicatorHeight),
@@ -12986,7 +13174,7 @@ function Library:CreateWindow(WindowInfo)
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
-                    ImageColor3 = Icon.Custom and "WhiteColor" or "AccentColor",
+                    ImageColor3 = Icon.Custom and "WhiteColor" or Petal,
                     ImageTransparency = 0.5,
                     Size = UDim2.fromScale(1, 1),
                     SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY,
@@ -13817,6 +14005,7 @@ function Library:CreateWindow(WindowInfo)
 
             local GroupboxCollapseArrow
             local GroupboxLine
+            local Petal = Library:NextPetal("Groupbox")
 
             do
                 GroupboxHolder = New("Frame", {
@@ -13854,7 +14043,7 @@ function Library:CreateWindow(WindowInfo)
                 if BoxIcon then
                     Library:CreateIcon(BoxIcon, {
                         AnchorPoint = Vector2.new(0, 0.5),
-                        ImageColor3 = BoxIcon.Custom and "WhiteColor" or "AccentColor",
+                        ImageColor3 = BoxIcon.Custom and "WhiteColor" or Petal,
                         Position = UDim2.fromScale(0, 0.5),
                         Size = UDim2.fromOffset(22, 22),
                         Parent = GroupboxTop,
@@ -13911,7 +14100,7 @@ function Library:CreateWindow(WindowInfo)
                 GroupboxCollapseArrow = Library:CreateIcon(ArrowIcon, {
                     Visible = Info.DisableCollapsing ~= true,
                     AnchorPoint = Vector2.new(1, 0.5),
-                    ImageColor3 = "WhiteColor",
+                    ImageColor3 = "FontColor",
                     Position = UDim2.fromScale(1, 0.5),
                     Rotation = 180,
                     Size = UDim2.fromOffset(22, 22),
@@ -13922,6 +14111,7 @@ function Library:CreateWindow(WindowInfo)
                     LayoutOrder = 1,
                     Size = UDim2.new(1, 0, 0, 1),
                 })
+                FillInstance({ BackgroundColor3 = Petal }, GroupboxLine)
 
                 GroupboxContainer = New("ScrollingFrame", {
                     AutomaticCanvasSize = Enum.AutomaticSize.None,
