@@ -30,6 +30,18 @@ local Window = Library:CreateWindow({
     ShowClovers = true,
 })
 
+local Watermark = Library.WindowContainer:FindFirstChild("CloverWatermark")
+if Watermark and isfile("Cinq/watermark.png") then
+    Library:RemoveFromRegistry(Watermark) -- stops themes from tinting it
+    Watermark.Image = getcustomasset("Cinq/watermark.png")
+    Watermark.ImageColor3 = Color3.new(1, 1, 1) -- original colours
+    Watermark.ImageTransparency = 0.5 -- 0 = solid, 1 = invisible
+    Watermark.ScaleType = Enum.ScaleType.Fit
+    Watermark.Rotation = 0
+    Watermark.Size = UDim2.fromOffset(300, 170)
+    Watermark.Position = UDim2.new(1, 0, 1, -6)
+end
+
 local Tabs = {
     Home = Window:AddTab("Bouquet", "flower-2"),
     Controls = Window:AddTab("Controls", "sliders-horizontal"),
